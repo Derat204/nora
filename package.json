@@ -1,0 +1,9 @@
+{
+  "name": "nora-multiplayer",
+  "version": "1.0.0",
+  "description": "Нора: Крысиный рубеж — сервер комнат для мультиплеера",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
