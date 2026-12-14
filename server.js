@@ -138,6 +138,16 @@ function handle(client, msg) {
   }
 }
 
+// Пересылка гостям. Если у гостя забилась очередь (плохая связь), этот снимок ему пропускаем,
+// чтобы задержка не накапливалась: гость просто получит следующий, свежий.
+function relay(room, data, isBinary, except) {
+  for (const c of room.clients.values()) {
+    if (c === except || c.ws.readyState !== 1) continue;
+    if (c.ws.bufferedAmount > 262144) continue;
+    c.ws.send(data, { binary: isBinary });
+  }
+}
+
 // ---------- WebSocket ----------
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 512 * 1024 });
 const clients = new Set();
@@ -145,8 +155,18 @@ wss.on('connection', (ws) => {
   const client = { ws, id: 'p' + nextId++, name: 'Крыса', skin: 'rat', room: null, alive: true, count: 0 };
   clients.add(client);
   ws.on('pong', () => { client.alive = true; });
-  ws.on('message', (data) => {
+  ws.on('message', (data, isBinary) => {
     if (++client.count > 400) return; // больше 400 сообщений в секунду не обрабатываем
+    const room = client.room;
+    // Снимки игры (самые тяжёлые сообщения) пересылаем как есть, без разбора и пересборки.
+    if (isBinary) {
+      if (room && client === room.host) relay(room, data, true, client);
+      return;
+    }
+    if (data.length > 20 && data[0] === 123 && data.toString('latin1', 0, 18) === '{"type":"snapshot"') {
+      if (room && client === room.host) relay(room, data, false, client);
+      return;
+    }
     let msg;
     try { msg = JSON.parse(data.toString()); } catch { return; }
     handle(client, msg);
