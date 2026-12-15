@@ -134,7 +134,8 @@ function handle(client, msg) {
     case 'snapshot':
       if (isHost && msg.snapshot) broadcast(room, { type: 'snapshot', snapshot: msg.snapshot }, client);
       break;
-    default: break; // ping и всё лишнее игнорируем
+    case 'ping': send(client, { type: 'pong', t: msg.t }); break;
+    default: break; // всё лишнее игнорируем
   }
 }
 
